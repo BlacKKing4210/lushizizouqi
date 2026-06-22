@@ -1,5 +1,7 @@
 extends Control
 
+const CardButton := preload("res://scripts/card_button.gd")
+const DropZone := preload("res://scripts/drop_zone.gd")
 const PLAYER_COUNT := 8
 const MAX_BOARD := 7
 const MAX_HAND := 10
@@ -37,6 +39,14 @@ var reward_box: HBoxContainer
 var end_turn_button: Button
 var freeze_button: Button
 var upgrade_button: Button
+var sell_zone: Button
+var battle_panel: PanelContainer
+var battle_title: Label
+var battle_status: Label
+var battle_enemy_box: HBoxContainer
+var battle_player_box: HBoxContainer
+var battle_playing := false
+var battle_replay_delay := 0.42
 
 var tribe_colors := {
 	"Seed": Color.html("#83c95b"),
@@ -179,10 +189,20 @@ func _build_ui() -> void:
 	upgrade_button = _action_button("Upgrade", _on_upgrade_pressed)
 	actions.add_child(upgrade_button)
 	actions.add_child(_action_button("Sell Selected", _on_sell_selected_pressed))
-	actions.add_child(_action_button("Move Left", _on_move_left_pressed))
-	actions.add_child(_action_button("Move Right", _on_move_right_pressed))
 	end_turn_button = _action_button("End Turn / Fight", _on_end_turn_pressed)
 	actions.add_child(end_turn_button)
+
+	sell_zone = DropZone.new()
+	sell_zone.main = self
+	sell_zone.drop_kind = "sell"
+	sell_zone.text = "Drag a board unit here to sell (+1 Gold)"
+	sell_zone.custom_minimum_size = Vector2(0, 46)
+	sell_zone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sell_zone.add_theme_font_size_override("font_size", 14)
+	_apply_button_text_theme(sell_zone)
+	sell_zone.add_theme_stylebox_override("normal", _style(Color.html("#ffcc80"), Color.html("#6d3f00"), 3, 8))
+	sell_zone.add_theme_stylebox_override("hover", _style(Color.html("#ffb74d"), Color.html("#6d3f00"), 3, 8))
+	center.add_child(sell_zone)
 
 	selected_label = Label.new()
 	selected_label.add_theme_color_override("font_color", Color.html("#3d4a4f"))
@@ -207,6 +227,7 @@ func _build_ui() -> void:
 	right.add_child(log_view)
 
 	_build_reward_panel()
+	_build_battle_panel()
 
 
 func _build_reward_panel() -> void:
@@ -232,14 +253,81 @@ func _build_reward_panel() -> void:
 	outer.add_child(reward_box)
 
 
+func _build_battle_panel() -> void:
+	battle_panel = PanelContainer.new()
+	battle_panel.visible = false
+	battle_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	battle_panel.add_theme_stylebox_override("panel", _style(Color.html("#eef7ff"), Color.html("#1f3a4a"), 4, 10))
+	add_child(battle_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	battle_panel.add_child(margin)
+
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 12)
+	margin.add_child(outer)
+
+	battle_title = Label.new()
+	battle_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	battle_title.add_theme_font_size_override("font_size", 24)
+	battle_title.add_theme_color_override("font_color", Color.html("#102027"))
+	outer.add_child(battle_title)
+
+	var enemy_label := Label.new()
+	enemy_label.text = "Opponent"
+	enemy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	enemy_label.add_theme_font_size_override("font_size", 17)
+	enemy_label.add_theme_color_override("font_color", Color.html("#263238"))
+	outer.add_child(enemy_label)
+
+	battle_enemy_box = HBoxContainer.new()
+	battle_enemy_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	battle_enemy_box.add_theme_constant_override("separation", 8)
+	outer.add_child(battle_enemy_box)
+
+	battle_status = Label.new()
+	battle_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	battle_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	battle_status.add_theme_font_size_override("font_size", 18)
+	battle_status.add_theme_color_override("font_color", Color.html("#111827"))
+	battle_status.custom_minimum_size = Vector2(0, 64)
+	outer.add_child(battle_status)
+
+	battle_player_box = HBoxContainer.new()
+	battle_player_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	battle_player_box.add_theme_constant_override("separation", 8)
+	outer.add_child(battle_player_box)
+
+	var player_label := Label.new()
+	player_label.text = "Your Board"
+	player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	player_label.add_theme_font_size_override("font_size", 17)
+	player_label.add_theme_color_override("font_color", Color.html("#263238"))
+	outer.add_child(player_label)
+
+
 func _action_button(label: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.custom_minimum_size = Vector2(116, 42)
+	button.add_theme_font_size_override("font_size", 13)
+	_apply_button_text_theme(button)
 	button.add_theme_stylebox_override("normal", _style(Color.html("#ffe082"), Color.html("#6b4d00"), 2, 8))
 	button.add_theme_stylebox_override("hover", _style(Color.html("#ffd45a"), Color.html("#6b4d00"), 2, 8))
 	button.pressed.connect(callback)
 	return button
+
+
+func _apply_button_text_theme(button: Button) -> void:
+	button.add_theme_color_override("font_color", Color.html("#172033"))
+	button.add_theme_color_override("font_hover_color", Color.html("#111827"))
+	button.add_theme_color_override("font_pressed_color", Color.html("#111827"))
+	button.add_theme_color_override("font_focus_color", Color.html("#111827"))
+	button.add_theme_color_override("font_disabled_color", Color.html("#5f6b73"))
 
 
 func _new_game() -> void:
@@ -360,7 +448,7 @@ func _buy_shop_unit(player_index: int, shop_index: int) -> void:
 	_update_ui()
 
 
-func _play_hand_unit(player_index: int, hand_index: int) -> void:
+func _play_hand_unit(player_index: int, hand_index: int, target_index := -1) -> void:
 	var player: Dictionary = players[player_index]
 	if not player["alive"] or reward_panel.visible:
 		return
@@ -372,7 +460,10 @@ func _play_hand_unit(player_index: int, hand_index: int) -> void:
 
 	var unit: Dictionary = player["hand"][hand_index]
 	player["hand"].remove_at(hand_index)
-	player["board"].append(unit)
+	if target_index >= 0 and target_index <= player["board"].size():
+		player["board"].insert(target_index, unit)
+	else:
+		player["board"].append(unit)
 	_log("%s played %s." % [player["name"], _unit_title(unit)])
 	_apply_unit_trigger(player_index, unit, "battlecry", {})
 	_apply_board_trigger(player_index, "after_play", {"played_id": unit["def_id"], "tribe": unit_defs[unit["def_id"]]["tribe"]})
@@ -380,6 +471,24 @@ func _play_hand_unit(player_index: int, hand_index: int) -> void:
 		unit["reward_pending"] = false
 		_start_reward(player_index)
 	_check_triples(player_index)
+	_update_ui()
+
+
+func _move_board_unit(player_index: int, from_index: int, to_index: int) -> void:
+	var player: Dictionary = players[player_index]
+	var board: Array = player["board"]
+	if from_index < 0 or from_index >= board.size():
+		return
+	to_index = clamp(to_index, 0, max(0, board.size() - 1))
+	if from_index == to_index:
+		return
+	var unit: Dictionary = board[from_index]
+	board.remove_at(from_index)
+	if from_index < to_index:
+		to_index -= 1
+	board.insert(to_index, unit)
+	selected_board_index = to_index
+	_log("Moved %s to slot %d." % [_unit_title(unit), to_index + 1])
 	_update_ui()
 
 
@@ -523,6 +632,7 @@ func _show_reward_panel() -> void:
 		button.custom_minimum_size = Vector2(200, 150)
 		button.text = _unit_text(_make_preview_unit(id), "Choose")
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_apply_button_text_theme(button)
 		button.add_theme_stylebox_override("normal", _card_style(id, false))
 		button.add_theme_stylebox_override("hover", _card_style(id, true))
 		button.pressed.connect(func(): _choose_reward(id))
@@ -612,6 +722,38 @@ func _on_refresh_pressed() -> void:
 	_update_ui()
 
 
+func can_drop_card(data: Dictionary, drop_kind: String, drop_index: int) -> bool:
+	if reward_panel.visible or battle_playing:
+		return false
+	var source: String = data.get("source", "")
+	if drop_kind == "sell":
+		return source == "board"
+	if drop_kind == "board":
+		if source == "hand":
+			return players[0]["board"].size() < MAX_BOARD
+		if source == "shop":
+			return players[0]["gold"] >= BUY_COST and players[0]["board"].size() < MAX_BOARD and players[0]["hand"].size() < MAX_HAND
+		if source == "board":
+			return drop_index >= 0
+	return false
+
+
+func handle_card_drop(data: Dictionary, drop_kind: String, drop_index: int) -> void:
+	var source: String = data.get("source", "")
+	var source_index: int = int(data.get("index", -1))
+	if drop_kind == "sell" and source == "board":
+		_sell_board_unit(0, source_index)
+	elif drop_kind == "board" and source == "hand":
+		_play_hand_unit(0, source_index, drop_index)
+	elif drop_kind == "board" and source == "board":
+		_move_board_unit(0, source_index, drop_index)
+	elif drop_kind == "board" and source == "shop":
+		var before_hand: int = players[0]["hand"].size()
+		_buy_shop_unit(0, source_index)
+		if players[0]["hand"].size() > before_hand and players[0]["board"].size() < MAX_BOARD:
+			_play_hand_unit(0, players[0]["hand"].size() - 1, drop_index)
+
+
 func _on_freeze_pressed() -> void:
 	var player: Dictionary = players[0]
 	player["frozen"] = not bool(player["frozen"])
@@ -662,17 +804,24 @@ func _on_move_right_pressed() -> void:
 func _on_end_turn_pressed() -> void:
 	if reward_panel.visible:
 		return
+	if battle_playing:
+		return
+	battle_playing = true
+	end_turn_button.disabled = true
 	for i in range(1, PLAYER_COUNT):
 		_ai_take_turn(i)
 	for i in range(PLAYER_COUNT):
 		if players[i]["alive"]:
 			_apply_board_trigger(i, "end_turn", {})
-	_run_combat_round()
+	var player_battle: Dictionary = _run_combat_round()
+	if not player_battle.is_empty():
+		await _play_battle_replay(player_battle)
 	round_num += 1
 	selected_board_index = -1
 	for i in range(PLAYER_COUNT):
 		if players[i]["alive"]:
 			_start_recruit(i)
+	battle_playing = false
 	_update_ui()
 
 
@@ -764,13 +913,13 @@ func _instance_score(unit: Dictionary) -> float:
 	return score
 
 
-func _run_combat_round() -> void:
+func _run_combat_round() -> Dictionary:
 	var alive: Array = []
 	for i in range(PLAYER_COUNT):
 		if players[i]["alive"]:
 			alive.append(i)
 	if alive.size() <= 1:
-		return
+		return {}
 
 	alive.shuffle()
 	var pairs: Array = []
@@ -783,12 +932,16 @@ func _run_combat_round() -> void:
 	if ghost != -1 and not alive.is_empty():
 		pairs.append([alive[0], ghost])
 
+	var player_battle := {}
 	for pair in pairs:
 		var a: int = pair[0]
 		var b: int = pair[1]
 		var result: Dictionary = _simulate_battle(a, b, a == 0 or b == 0)
+		if a == 0 or b == 0:
+			player_battle = result
 		_apply_battle_result(a, b, result)
 	_assign_ranks()
+	return player_battle
 
 
 func _latest_eliminated_player() -> int:
@@ -807,11 +960,15 @@ func _simulate_battle(a_index: int, b_index: int, show_log: bool) -> Dictionary:
 	var a_board: Array = _battle_copy(players[a_index]["board"])
 	var b_board: Array = _battle_copy(players[b_index]["board"])
 	var log_lines: Array = []
+	var frames: Array = []
 	if show_log:
 		log_lines.append("Round %d: %s vs %s" % [round_num, players[a_index]["name"], players[b_index]["name"]])
+		_record_battle_frame(frames, "Combat begins", a_board, b_board)
 
 	_apply_start_combat(a_board, b_board, local_rng, log_lines, show_log, players[a_index]["name"])
 	_apply_start_combat(b_board, a_board, local_rng, log_lines, show_log, players[b_index]["name"])
+	if show_log:
+		_record_battle_frame(frames, "Start of combat effects resolve", a_board, b_board)
 
 	var turn: int = 0
 	if b_board.size() > a_board.size():
@@ -843,6 +1000,10 @@ func _simulate_battle(a_index: int, b_index: int, show_log: bool) -> Dictionary:
 		_deal_damage(defender, int(attacker["attack"]), log_lines, show_log)
 		_deal_damage(attacker, int(defender["attack"]), log_lines, show_log)
 		_resolve_deaths(a_board, b_board, local_rng, log_lines, show_log)
+		if show_log:
+			var attacker_uid: int = int(attacker.get("uid", -1))
+			var defender_uid: int = int(defender.get("uid", -1))
+			_record_battle_frame(frames, "%s attacks %s" % [unit_defs[attacker["def_id"]]["name"], unit_defs[defender["def_id"]]["name"]], a_board, b_board, attacker_uid, defender_uid)
 		turn = 1 - turn
 
 	var winner: int = -1
@@ -858,7 +1019,25 @@ func _simulate_battle(a_index: int, b_index: int, show_log: bool) -> Dictionary:
 			log_lines.append("Combat ended in a draw.")
 		else:
 			log_lines.append("%s wins with %d units alive." % [players[winner]["name"], win_board.size()])
-	return {"winner": winner, "a_remaining": a_board, "b_remaining": b_board, "log": log_lines}
+		_record_battle_frame(frames, "Combat ends", a_board, b_board)
+	return {"winner": winner, "a_remaining": a_board, "b_remaining": b_board, "log": log_lines, "frames": frames, "a_index": a_index, "b_index": b_index}
+
+
+func _record_battle_frame(frames: Array, message: String, a_board: Array, b_board: Array, attacker_uid := -1, target_uid := -1) -> void:
+	frames.append({
+		"message": message,
+		"a_board": _copy_frame_board(a_board),
+		"b_board": _copy_frame_board(b_board),
+		"attacker_uid": attacker_uid,
+		"target_uid": target_uid
+	})
+
+
+func _copy_frame_board(board: Array) -> Array:
+	var copy: Array = []
+	for unit in board:
+		copy.append(unit.duplicate(true))
+	return copy
 
 
 func _battle_copy(board: Array) -> Array:
@@ -1008,6 +1187,78 @@ func _apply_battle_result(a: int, b: int, result: Dictionary) -> void:
 	_damage_player(loser, damage, winner)
 
 
+func _play_battle_replay(result: Dictionary) -> void:
+	var frames: Array = result.get("frames", [])
+	if frames.is_empty():
+		return
+	battle_panel.visible = true
+	var a_index: int = int(result.get("a_index", 0))
+	var b_index: int = int(result.get("b_index", 0))
+	battle_title.text = "%s  vs  %s" % [players[a_index]["name"], players[b_index]["name"]]
+	for frame in frames:
+		_render_battle_frame(frame, a_index == 0)
+		await get_tree().create_timer(battle_replay_delay).timeout
+	var winner: int = int(result.get("winner", -1))
+	if winner == -1:
+		battle_status.text = "Draw. No damage."
+	else:
+		battle_status.text = "%s wins. Damage is applied after combat." % players[winner]["name"]
+	await get_tree().create_timer(0.85).timeout
+	battle_panel.visible = false
+
+
+func _render_battle_frame(frame: Dictionary, player_is_a: bool) -> void:
+	var player_board: Array = frame["a_board"] if player_is_a else frame["b_board"]
+	var enemy_board: Array = frame["b_board"] if player_is_a else frame["a_board"]
+	battle_status.text = str(frame.get("message", ""))
+	_fill_battle_box(battle_player_box, player_board, int(frame.get("attacker_uid", -1)), int(frame.get("target_uid", -1)))
+	_fill_battle_box(battle_enemy_box, enemy_board, int(frame.get("attacker_uid", -1)), int(frame.get("target_uid", -1)))
+
+
+func _fill_battle_box(box: HBoxContainer, board: Array, attacker_uid: int, target_uid: int) -> void:
+	for child in box.get_children():
+		child.queue_free()
+	for i in range(MAX_BOARD):
+		if i < board.size():
+			var unit: Dictionary = board[i]
+			var label := Label.new()
+			label.custom_minimum_size = Vector2(120, 138)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.add_theme_font_size_override("font_size", 10)
+			label.add_theme_color_override("font_color", Color.html("#172033"))
+			label.text = _battle_unit_text(unit)
+			var border := Color.html("#263238")
+			var width := 2
+			if int(unit.get("uid", -99)) == attacker_uid:
+				border = Color.html("#f9a825")
+				width = 5
+			elif int(unit.get("uid", -99)) == target_uid:
+				border = Color.html("#d84315")
+				width = 5
+			label.add_theme_stylebox_override("normal", _style(tribe_colors.get(unit_defs[unit["def_id"]]["tribe"], tribe_colors["Neutral"]), border, width, 8))
+			box.add_child(label)
+		else:
+			var empty := Label.new()
+			empty.custom_minimum_size = Vector2(40, 138)
+			box.add_child(empty)
+
+
+func _battle_unit_text(unit: Dictionary) -> String:
+	var def: Dictionary = unit_defs[unit["def_id"]]
+	var shield := " Shield" if unit.get("temp_shield", false) else ""
+	var guard := " Guard" if unit.get("keywords", []).has("guard") else ""
+	return "%s\n%s\n%d / %d%s%s" % [
+		def["name"],
+		def["tribe"],
+		int(unit["attack"]),
+		int(unit.get("current_health", unit.get("health", 1))),
+		shield,
+		guard
+	]
+
+
 func _damage_player(player_index: int, damage: int, source_index: int) -> void:
 	var player: Dictionary = players[player_index]
 	var armor_damage: int = min(int(player["armor"]), damage)
@@ -1049,7 +1300,10 @@ func _update_ui() -> void:
 	]
 	freeze_button.text = "Frozen" if player["frozen"] else "Freeze"
 	upgrade_button.text = "Upgrade %s" % (str(player["upgrade_cost"]) if player["tier"] < 6 else "MAX")
-	end_turn_button.disabled = reward_panel.visible or not player["alive"]
+	end_turn_button.disabled = reward_panel.visible or not player["alive"] or battle_playing
+	freeze_button.disabled = battle_playing
+	upgrade_button.disabled = battle_playing
+	sell_zone.disabled = battle_playing
 	_update_players_ui()
 	_update_shop_ui()
 	_update_board_ui()
@@ -1057,7 +1311,7 @@ func _update_ui() -> void:
 	if selected_board_index >= 0 and selected_board_index < player["board"].size():
 		selected_label.text = "Selected: %s" % _unit_title(player["board"][selected_board_index])
 	else:
-		selected_label.text = "Select a board unit to sell or move. Click hand cards to play. Click shop cards to buy."
+		selected_label.text = "Drag shop or hand cards to board slots. Drag board cards to reorder, or to the orange sell zone."
 
 
 func _update_players_ui() -> void:
@@ -1081,10 +1335,12 @@ func _update_shop_ui() -> void:
 		child.queue_free()
 	var player: Dictionary = players[0]
 	for i in range(player["shop"].size()):
+		var idx := i
 		var id: String = player["shop"][i]
 		var button := _card_button(_unit_text(_make_preview_unit(id), "Buy 3"), id)
+		button.set("payload", {"source": "shop", "index": idx})
 		button.disabled = player["gold"] < BUY_COST or player["hand"].size() >= MAX_HAND
-		button.pressed.connect(func(): _buy_shop_unit(0, i))
+		button.pressed.connect(func(): _buy_shop_unit(0, idx))
 		shop_box.add_child(button)
 
 
@@ -1094,19 +1350,26 @@ func _update_board_ui() -> void:
 	var board: Array = players[0]["board"]
 	for i in range(MAX_BOARD):
 		if i < board.size():
+			var idx := i
 			var unit: Dictionary = board[i]
 			var button := _card_button(_unit_text(unit, "Board %d" % (i + 1)), unit["def_id"])
+			button.set("payload", {"source": "board", "index": idx})
+			button.set("drop_kind", "board")
+			button.set("drop_index", idx)
 			if i == selected_board_index:
 				button.add_theme_stylebox_override("normal", _style(Color.html("#fff7c7"), Color.html("#f57f17"), 4, 8))
-			button.pressed.connect(func(): selected_board_index = i; _update_ui())
+			button.pressed.connect(func(): selected_board_index = idx; _update_ui())
 			board_box.add_child(button)
 		else:
-			var empty := Label.new()
+			var empty := DropZone.new()
+			empty.main = self
+			empty.drop_kind = "board"
+			empty.drop_index = i
 			empty.text = "Empty\nSlot"
-			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			empty.custom_minimum_size = Vector2(112, 132)
+			_apply_button_text_theme(empty)
 			empty.add_theme_stylebox_override("normal", _style(Color.html("#e9efe8"), Color.html("#b0b7ad"), 2, 8))
+			empty.add_theme_stylebox_override("hover", _style(Color.html("#dff0dc"), Color.html("#78927d"), 3, 8))
 			board_box.add_child(empty)
 
 
@@ -1115,19 +1378,23 @@ func _update_hand_ui() -> void:
 		child.queue_free()
 	var hand: Array = players[0]["hand"]
 	for i in range(hand.size()):
+		var idx := i
 		var unit: Dictionary = hand[i]
 		var button := _card_button(_unit_text(unit, "Play"), unit["def_id"])
+		button.set("payload", {"source": "hand", "index": idx})
 		button.disabled = players[0]["board"].size() >= MAX_BOARD
-		button.pressed.connect(func(): _play_hand_unit(0, i))
+		button.pressed.connect(func(): _play_hand_unit(0, idx))
 		hand_box.add_child(button)
 
 
 func _card_button(text: String, def_id: String) -> Button:
-	var button := Button.new()
+	var button := CardButton.new()
+	button.main = self
 	button.custom_minimum_size = Vector2(112, 132)
 	button.text = text
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.add_theme_font_size_override("font_size", 10)
+	_apply_button_text_theme(button)
 	button.add_theme_stylebox_override("normal", _card_style(def_id, false))
 	button.add_theme_stylebox_override("hover", _card_style(def_id, true))
 	button.add_theme_stylebox_override("disabled", _style(Color.html("#cfd8dc"), Color.html("#90a4ae"), 2, 8))

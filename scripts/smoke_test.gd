@@ -8,6 +8,7 @@ func _ready() -> void:
 	var main = main_scene.instantiate()
 	add_child(main)
 	await get_tree().process_frame
+	main.battle_replay_delay = 0.001
 
 	if main.players.is_empty():
 		push_error("Smoke test failed: no players created.")
@@ -25,7 +26,8 @@ func _ready() -> void:
 		if main.reward_panel.visible and not main.reward_choices.is_empty():
 			main._choose_reward(str(main.reward_choices[0]))
 		main._on_end_turn_pressed()
-		await get_tree().process_frame
+		while main.battle_playing:
+			await get_tree().process_frame
 		var check := _check_state(main)
 		if check != "OK":
 			_write_result(result_path, "FAIL %s" % check)
