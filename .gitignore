@@ -1,0 +1,14 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Local agent/runtime state
+.agents/
+.codex/
+
+# Generated scratch files
+tmp/
+
+# Godot-generated imports for research CSV data
+data/*.csv.import
+data/*.translation

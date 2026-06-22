@@ -1,0 +1,434 @@
+{
+  "generated_at": "2026-06-21T18:43:15.559885+00:00",
+  "sources": {
+    "official_card_library": "https://hearthstone.blizzard.com/en-us/cards?set=battlegrounds",
+    "official_cards_api_template": "https://hearthstone.blizzard.com/en-us/api/cards?gameMode=battlegrounds&pageSize=500&page={page}",
+    "hearthstonejson_en": "https://api.hearthstonejson.com/v1/latest/enUS/cards.json"
+  },
+  "counts": {
+    "official_battlegrounds_cards": 1729,
+    "official_main_list_cards": 966,
+    "related_child_cards_added": 763,
+    "related_child_ids_requested": 781,
+    "cards_with_effect_text": 1601,
+    "golden_upgrade_cards": 397,
+    "heroes": 119,
+    "hero_powers": 142,
+    "companions": 103,
+    "primary_non_golden_non_hero_objects": 759,
+    "combat_relevant_primary_objects": 324,
+    "economy_shop_primary_objects": 385
+  },
+  "by_type": {
+    "Hero": 119,
+    "Minion": 818,
+    "Tavern Spell": 118,
+    "Spell": 43,
+    "Reward": 38,
+    "Anomaly/Rule": 75,
+    "Trinket": 218,
+    "Timewarp": 158,
+    "HeroPower": 142
+  },
+  "by_tier": {
+    "1": 31,
+    "2": 42,
+    "3": 137,
+    "4": 75,
+    "5": 162,
+    "6": 42,
+    "7": 17
+  },
+  "top_triggers": [
+    [
+      "conditional_counter",
+      355
+    ],
+    [
+      "deathrattle",
+      206
+    ],
+    [
+      "battlecry",
+      150
+    ],
+    [
+      "passive_aura",
+      109
+    ],
+    [
+      "end_of_turn",
+      96
+    ],
+    [
+      "start_of_combat",
+      94
+    ],
+    [
+      "start_of_turn",
+      80
+    ],
+    [
+      "after_play",
+      77
+    ],
+    [
+      "spellcraft",
+      58
+    ],
+    [
+      "during_combat",
+      52
+    ],
+    [
+      "avenge",
+      47
+    ],
+    [
+      "after_buy",
+      45
+    ],
+    [
+      "after_cast_spell",
+      43
+    ],
+    [
+      "after_sell",
+      43
+    ],
+    [
+      "after_refresh",
+      38
+    ],
+    [
+      "after_summon",
+      35
+    ],
+    [
+      "combat_damage_taken",
+      31
+    ],
+    [
+      "combat_attack",
+      25
+    ],
+    [
+      "on_death",
+      16
+    ],
+    [
+      "once_per_turn",
+      13
+    ],
+    [
+      "choose_one",
+      12
+    ],
+    [
+      "after_upgrade",
+      6
+    ]
+  ],
+  "top_actions": [
+    [
+      "stat_gain",
+      621
+    ],
+    [
+      "golden_upgrade",
+      397
+    ],
+    [
+      "shop_modify",
+      282
+    ],
+    [
+      "tribe_scaling",
+      275
+    ],
+    [
+      "keyword_grant",
+      252
+    ],
+    [
+      "hand_or_spell",
+      246
+    ],
+    [
+      "trigger_multiplier",
+      221
+    ],
+    [
+      "generate_to_hand",
+      170
+    ],
+    [
+      "economy_gold",
+      136
+    ],
+    [
+      "summon",
+      122
+    ],
+    [
+      "hero_shell",
+      118
+    ],
+    [
+      "hero_power_link",
+      116
+    ],
+    [
+      "copy",
+      107
+    ],
+    [
+      "discover",
+      104
+    ],
+    [
+      "damage",
+      103
+    ],
+    [
+      "hero_companion",
+      103
+    ],
+    [
+      "tavern_spell",
+      71
+    ],
+    [
+      "teammate_duos",
+      62
+    ],
+    [
+      "blood_gem",
+      25
+    ],
+    [
+      "quest_reward",
+      23
+    ],
+    [
+      "trinket",
+      18
+    ]
+  ],
+  "top_targets": [
+    [
+      "self",
+      401
+    ],
+    [
+      "all",
+      301
+    ],
+    [
+      "tavern",
+      274
+    ],
+    [
+      "friendly",
+      260
+    ],
+    [
+      "random",
+      195
+    ],
+    [
+      "left_right",
+      193
+    ],
+    [
+      "highest_lowest",
+      98
+    ],
+    [
+      "hand",
+      75
+    ],
+    [
+      "teammate",
+      38
+    ],
+    [
+      "enemy",
+      31
+    ],
+    [
+      "adjacent",
+      29
+    ]
+  ],
+  "top_durations": [
+    [
+      "this_game",
+      139
+    ],
+    [
+      "permanent_implied",
+      65
+    ],
+    [
+      "next_turn",
+      40
+    ],
+    [
+      "this_combat",
+      22
+    ],
+    [
+      "until_next_turn",
+      22
+    ],
+    [
+      "this_turn",
+      21
+    ]
+  ],
+  "top_keywords": [
+    [
+      "Deathrattle",
+      219
+    ],
+    [
+      "Battlecry",
+      159
+    ],
+    [
+      "Buddy",
+      110
+    ],
+    [
+      "Discover",
+      104
+    ],
+    [
+      "Taunt",
+      101
+    ],
+    [
+      "Divine Shield",
+      89
+    ],
+    [
+      "Blood Gem",
+      84
+    ],
+    [
+      "Refresh",
+      73
+    ],
+    [
+      "Spellcraft",
+      60
+    ],
+    [
+      "Rally",
+      58
+    ],
+    [
+      "Reborn",
+      49
+    ],
+    [
+      "Magnetic",
+      48
+    ],
+    [
+      "Avenge (X)",
+      47
+    ],
+    [
+      "Pass",
+      32
+    ],
+    [
+      "259",
+      25
+    ],
+    [
+      "379",
+      18
+    ],
+    [
+      "414",
+      16
+    ],
+    [
+      "Windfury",
+      16
+    ],
+    [
+      "Venomous",
+      12
+    ],
+    [
+      "253",
+      12
+    ],
+    [
+      "Stealth",
+      7
+    ],
+    [
+      "241",
+      6
+    ],
+    [
+      "Secret",
+      2
+    ],
+    [
+      "Immune",
+      2
+    ]
+  ],
+  "top_tribes": [
+    [
+      "Beast",
+      124
+    ],
+    [
+      "Undead",
+      118
+    ],
+    [
+      "Elemental",
+      105
+    ],
+    [
+      "Mech",
+      101
+    ],
+    [
+      "Murloc",
+      99
+    ],
+    [
+      "Dragon",
+      98
+    ],
+    [
+      "Naga",
+      96
+    ],
+    [
+      "Pirate",
+      91
+    ],
+    [
+      "Quilboar",
+      91
+    ],
+    [
+      "Demon",
+      88
+    ],
+    [
+      "All",
+      14
+    ]
+  ]
+}
